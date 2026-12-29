@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowLeft,
   BookmarkPlus,
   Check,
   CheckCircle2,
@@ -30,6 +31,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  EDITOR_DISPLAY_NAME,
+  EDITOR_USERNAME,
+  THEMATIC_LISTS,
+  getEditorProfilePayload,
+  getThematicList,
+  isEditorUsername,
+} from "@/lib/editorial-lists";
 import { MAX_FAVORITES, addFavorite, removeFavorite, type FavoriteShow } from "@/lib/favorites";
 import { profileOptions, searchOptions } from "@/lib/queries";
 import type {
@@ -44,12 +53,17 @@ import { cn } from "@/lib/utils";
 type ProfileTab = "watching" | "watchlist" | "dropped" | "completed";
 
 export const Route = createFileRoute("/u/$username")({
-  validateSearch: (s: Record<string, unknown>): { tab?: ProfileTab } => {
+  validateSearch: (s: Record<string, unknown>): { tab?: ProfileTab; list?: string } => {
+    const out: { tab?: ProfileTab; list?: string } = {};
     const t = s["tab"];
     if (t === "watching" || t === "watchlist" || t === "dropped" || t === "completed") {
-      return { tab: t };
+      out.tab = t;
     }
-    return {};
+    const l = s["list"];
+    if (typeof l === "string" && l.trim().length > 0) {
+      out.list = l.trim();
+    }
+    return out;
   },
   loader: async ({ context, params }) => {
     try {
@@ -414,7 +428,7 @@ function formatEpisodeCode(season: number, episode: number) {
 
 function ProfilePage() {
   const { username } = Route.useParams();
-  const { tab: searchTab } = Route.useSearch();
+  const { tab: searchTab, list: searchList } = Route.useSearch();
   const serverProfileQuery = useQuery(profileOptions(username));
   const { user, username: viewer } = useAuth();
   const navigate = useNavigate();
@@ -430,6 +444,9 @@ function ProfilePage() {
     enabled: !serverProfileQuery.isLoading && !serverProfileQuery.data,
     queryFn: async () => {
       const clean = username.trim();
+      if (isEditorUsername(clean)) {
+        return getEditorProfilePayload();
+      }
       let pData: {
         id: string;
         username: string;
@@ -554,6 +571,18 @@ function ProfilePage() {
     }
   }, [profile, isUuid, username, navigate]);
 
+  // Smoothly scroll to the opened thematic list detail on the editor profile
+  useEffect(() => {
+    if (searchList && isEditorUsername(username) && typeof window !== "undefined") {
+      const el = document.getElementById("thematic-detail-heading");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+  }, [searchList, username]);
+
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
   const [localFollowing, setLocalFollowing] = useState<boolean | null>(null);
   const [upNextList, setUpNextList] = useState<UpNextShow[]>(profile?.upNext ?? []);
@@ -605,12 +634,16 @@ function ProfilePage() {
           setLocalWatchlist(defaultWatchlist);
         }
 
-        const savedLists = localStorage.getItem(`dizilog-lists-${uname}`);
-        if (savedLists) {
-          const parsedL = JSON.parse(savedLists) as ProfileListSummary[];
-          setLocalLists(Array.isArray(parsedL) ? parsedL : profile.lists);
-        } else {
+        if (isEditorUsername(profile.username)) {
           setLocalLists(profile.lists);
+        } else {
+          const savedLists = localStorage.getItem(`dizilog-lists-${uname}`);
+          if (savedLists) {
+            const parsedL = JSON.parse(savedLists) as ProfileListSummary[];
+            setLocalLists(Array.isArray(parsedL) ? parsedL : profile.lists);
+          } else {
+            setLocalLists(profile.lists);
+          }
         }
 
         const savedEps = localStorage.getItem(`dizilog-watchlist-eps-${uname}`);
@@ -778,10 +811,12 @@ function ProfilePage() {
   }
 
   const activeTab: ProfileTab = searchTab ?? "watching";
+  const isEditorProfile = isEditorUsername(profile.username);
+  const activeThematicList = isEditorProfile ? getThematicList(searchList) : null;
   const watched = profile.entries.filter((e) => e.status === "watched");
   const watchlist = localWatchlist;
   const isOwner = viewer !== null && viewer.toLowerCase() === profile.username.toLowerCase();
-  const canEditShowcase = isOwner || Boolean(profile.isDemo);
+  const canEditShowcase = isOwner || (Boolean(profile.isDemo) && !isEditorProfile);
   const effectiveFollowing = localFollowing ?? profile.isFollowing;
   const dynamicFavoriteGenre = computeFavoriteGenre(
     [...upNextList, ...watched, ...profile.favorites],
@@ -1196,6 +1231,154 @@ function ProfilePage() {
             </div>
           </div>
         </header>
+
+        {/* DİZİLOG EDİTÖR — SEÇİLİ TEMATİK LİSTE DETAYI VE TÜM TEMATİK LİSTELER */}
+        {isEditorProfile && activeThematicList && (
+          <section
+            aria-labelledby="thematic-detail-heading"
+            className="rounded-2xl border border-violet-400/35 bg-gradient-to-br from-violet-500/[0.08] via-white/[0.02] to-amber-500/[0.05] p-6 backdrop-blur-xl sm:p-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <Link
+                  to="/u/$username"
+                  params={{ username: EDITOR_USERNAME }}
+                  className="inline-flex items-center gap-1.5 font-medium text-violet-300 transition-colors hover:text-violet-200"
+                >
+                  <ArrowLeft className="size-3.5" aria-hidden /> Tüm Tematik Listeler
+                </Link>
+                <span aria-hidden className="text-slate-600">
+                  ·
+                </span>
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1 text-slate-400 transition-colors hover:text-white"
+                >
+                  Ana Sayfaya Dön
+                </Link>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 px-3 py-1 font-mono text-xs font-semibold text-violet-200 tabular-nums">
+                {activeThematicList.shows.length} dizi · {activeThematicList.tag}
+              </span>
+            </div>
+
+            <div className="mt-5">
+              <h2
+                id="thematic-detail-heading"
+                className="font-display text-2xl font-bold text-white sm:text-3xl"
+              >
+                {activeThematicList.title}
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                {activeThematicList.description}
+              </p>
+              <p className="mt-2 text-xs text-slate-400">
+                Hazırlayan:{" "}
+                <strong className="font-semibold text-white">{EDITOR_DISPLAY_NAME}</strong>
+              </p>
+            </div>
+
+            <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {activeThematicList.shows.map((show, idx) => (
+                <li key={show.tmdbId}>
+                  <Link
+                    to="/show/$id"
+                    params={{ id: String(show.tmdbId) }}
+                    className="group flex h-full flex-col rounded-2xl border border-white/10 bg-[#0B0E14]/65 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/50"
+                  >
+                    <div className="relative overflow-hidden rounded-xl">
+                      <Poster
+                        path={show.posterPath}
+                        name={show.name}
+                        size="w342"
+                        priority={idx < 4}
+                      />
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <h3 className="truncate font-display text-base font-bold text-white transition-colors group-hover:text-violet-300">
+                        {show.name}
+                      </h3>
+                      <span className="shrink-0 font-mono text-xs text-slate-400 tabular-nums">
+                        {show.year}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{show.note}</p>
+                    <span className="mt-auto pt-3 text-xs font-semibold text-violet-300 group-hover:text-violet-200">
+                      Dizi sayfasını aç →
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {isEditorProfile && (
+          <section aria-labelledby="editor-thematic-lists-heading" className="space-y-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <div className="flex items-center gap-2">
+                <ListVideo className="size-4 text-violet-400" aria-hidden />
+                <h2
+                  id="editor-thematic-lists-heading"
+                  className="font-display text-xl font-bold text-white"
+                >
+                  Tematik Listeler
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-slate-400 tabular-nums">
+                {THEMATIC_LISTS.length} liste
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {THEMATIC_LISTS.map((list) => {
+                const isSelected = activeThematicList?.id === list.id;
+                return (
+                  <Link
+                    key={list.id}
+                    to="/u/$username"
+                    params={{ username: EDITOR_USERNAME }}
+                    search={{ list: list.id }}
+                    className={cn(
+                      "group flex h-full flex-col justify-between rounded-2xl border p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5",
+                      isSelected
+                        ? "border-violet-400/70 bg-violet-500/[0.1] shadow-lg shadow-violet-950/40"
+                        : "border-white/10 bg-white/[0.03] hover:border-violet-400/45",
+                    )}
+                  >
+                    <div>
+                      <div className="grid grid-cols-4 gap-2">
+                        {list.shows.map((show) => (
+                          <Poster
+                            key={`${list.id}-${show.tmdbId}`}
+                            path={show.posterPath}
+                            name={show.name}
+                            size="w342"
+                            className="rounded-lg"
+                          />
+                        ))}
+                      </div>
+                      <h3 className="mt-4 font-display text-base font-bold text-white group-hover:text-violet-300">
+                        {list.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                        {list.description}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+                      <span className="font-mono text-xs text-violet-300 tabular-nums">
+                        {list.shows.length} dizi · {list.tag}
+                      </span>
+                      <span className="text-xs font-medium text-slate-400 group-hover:text-white">
+                        {isSelected ? "Açık" : "Listeyi aç →"}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 2. 'ŞU AN İZLEDİKLERİM (DEVAM EDENLER)' — S1E1 KÜÇÜK TATLI KUTUCUKLARLA */}
         {upNextList.length > 0 && (
@@ -1927,108 +2110,117 @@ function ProfilePage() {
         </section>
 
         {/* KİŞİSEL İZLEME LİSTELERİM (SEKMELERİN ALTINDA) */}
-        <section aria-labelledby="custom-lists-heading" className="space-y-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-            <div className="flex items-center gap-2">
-              <ListVideo className="size-4 text-violet-400" aria-hidden />
-              <h2 id="custom-lists-heading" className="font-display text-xl font-bold text-white">
-                Listelerim
-              </h2>
+        {!isEditorProfile && (
+          <section aria-labelledby="custom-lists-heading" className="space-y-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <div className="flex items-center gap-2">
+                <ListVideo className="size-4 text-violet-400" aria-hidden />
+                <h2 id="custom-lists-heading" className="font-display text-xl font-bold text-white">
+                  Listelerim
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-slate-400 tabular-nums">
+                {localLists.length} liste
+              </span>
             </div>
-            <span className="font-mono text-xs text-slate-400 tabular-nums">
-              {localLists.length} liste
-            </span>
-          </div>
 
-          {canEditShowcase && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
-              {!creatingList ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+            {canEditShowcase && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
+                {!creatingList ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-white">
+                        Kendi İzleme Listeni Oluştur
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Sevdiğin türlere veya ruh hâllerine göre özel listeler hazırla.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setCreatingList(true)}
+                      className="gap-1.5 bg-violet-600 text-xs font-semibold text-white hover:bg-violet-500"
+                    >
+                      <BookmarkPlus className="size-4" aria-hidden /> Yeni Liste Oluştur
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
                     <h3 className="font-display text-sm font-bold text-white">
-                      Kendi İzleme Listeni Oluştur
+                      Yeni İzleme Listesi
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Sevdiğin türlere veya ruh hâllerine göre özel listeler hazırla.
-                    </p>
+                    <Input
+                      value={newListTitle}
+                      onChange={(e) => setNewListTitle(e.target.value)}
+                      placeholder="Liste adı (örn. Hafta Sonu İzlenecekler)"
+                      className="border-white/10 bg-[#0B0E14]/60 text-sm"
+                    />
+                    <Input
+                      value={newListDesc}
+                      onChange={(e) => setNewListDesc(e.target.value)}
+                      placeholder="Kısa açıklama (isteğe bağlı)"
+                      className="border-white/10 bg-[#0B0E14]/60 text-sm"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setCreatingList(false)}
+                      >
+                        Vazgeç
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleCreateCustomList}
+                        className="bg-violet-600 text-white hover:bg-violet-500"
+                      >
+                        Listeyi Oluştur
+                      </Button>
+                    </div>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => setCreatingList(true)}
-                    className="gap-1.5 bg-violet-600 text-xs font-semibold text-white hover:bg-violet-500"
-                  >
-                    <BookmarkPlus className="size-4" aria-hidden /> Yeni Liste Oluştur
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <h3 className="font-display text-sm font-bold text-white">Yeni İzleme Listesi</h3>
-                  <Input
-                    value={newListTitle}
-                    onChange={(e) => setNewListTitle(e.target.value)}
-                    placeholder="Liste adı (örn. Hafta Sonu İzlenecekler)"
-                    className="border-white/10 bg-[#0B0E14]/60 text-sm"
-                  />
-                  <Input
-                    value={newListDesc}
-                    onChange={(e) => setNewListDesc(e.target.value)}
-                    placeholder="Kısa açıklama (isteğe bağlı)"
-                    className="border-white/10 bg-[#0B0E14]/60 text-sm"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setCreatingList(false)}
-                    >
-                      Vazgeç
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={handleCreateCustomList}
-                      className="bg-violet-600 text-white hover:bg-violet-500"
-                    >
-                      Listeyi Oluştur
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
-          {localLists.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-sm text-slate-400">
-              Henüz oluşturulmuş bir liste yok.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {localLists.map((list) => (
-                <Link
-                  key={list.id}
-                  to="/search"
-                  search={{ filtre: list.filter }}
-                  className="group block rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md transition-colors hover:border-violet-400/40"
-                >
-                  <div className="grid grid-cols-4 gap-2">
-                    {list.posters.map((path, idx) => (
-                      <Poster key={`${list.id}-${idx}`} path={path} name={list.title} size="w342" />
-                    ))}
-                  </div>
-                  <h3 className="mt-4 font-display text-base font-bold text-white group-hover:text-violet-300">
-                    {list.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-400">{list.description}</p>
-                  <p className="mt-2 font-mono text-xs text-violet-300 tabular-nums">
-                    {list.count} dizi
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+            {localLists.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-sm text-slate-400">
+                Henüz oluşturulmuş bir liste yok.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {localLists.map((list) => (
+                  <Link
+                    key={list.id}
+                    to="/search"
+                    search={{ filtre: list.filter }}
+                    className="group block rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md transition-colors hover:border-violet-400/40"
+                  >
+                    <div className="grid grid-cols-4 gap-2">
+                      {list.posters.map((path, idx) => (
+                        <Poster
+                          key={`${list.id}-${idx}`}
+                          path={path}
+                          name={list.title}
+                          size="w342"
+                        />
+                      ))}
+                    </div>
+                    <h3 className="mt-4 font-display text-base font-bold text-white group-hover:text-violet-300">
+                      {list.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-400">{list.description}</p>
+                    <p className="mt-2 font-mono text-xs text-violet-300 tabular-nums">
+                      {list.count} dizi
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <Dialog open={followModal !== null} onOpenChange={(o) => !o && setFollowModal(null)}>
           <DialogContent className="border-white/10 bg-[#121622] sm:max-w-md">

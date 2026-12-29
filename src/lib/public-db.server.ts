@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
+import { getEditorProfilePayload, isEditorUsername } from "./editorial-lists";
 import type { FavoriteShow } from "./favorites";
 import type {
   DroppedShow,
@@ -69,7 +70,7 @@ function isSupabaseConfigError(message: string): boolean {
 }
 
 export async function usernameTaken(username: string): Promise<boolean> {
-  if (username.toLowerCase() === "zeynepsinema") return true;
+  if (username.toLowerCase() === "zeynepsinema" || isEditorUsername(username)) return true;
   const { data, error } = await publicClient()
     .from("profiles")
     .select("username")
@@ -93,7 +94,8 @@ export async function fetchFeed(tmdbId?: number): Promise<FeedItem[]> {
     .from("entries")
     .select(FEED_COLUMNS)
     .eq("status", "watched")
-    .or("rating.not.is.null,review.not.is.null");
+    .not("review", "is", null)
+    .neq("review", "");
   if (tmdbId !== undefined) query = query.eq("tmdb_id", tmdbId);
   const { data, error } = await query
     .order("updated_at", { ascending: false })
@@ -106,8 +108,9 @@ export async function fetchFeed(tmdbId?: number): Promise<FeedItem[]> {
     }
     throw new Error(`Feed could not be loaded: ${error.message}`);
   }
-  const avatars = await avatarUrls(data.map((row) => row.profiles.avatar_path));
-  return data.map((row) => ({
+  const withReview = data.filter((row) => Boolean(row.review?.trim()));
+  const avatars = await avatarUrls(withReview.map((row) => row.profiles.avatar_path));
+  return withReview.map((row) => ({
     id: row.id,
     username: row.profiles.username,
     avatarUrl: avatars.get(row.profiles.avatar_path ?? "") ?? null,
@@ -147,14 +150,16 @@ export async function fetchMutualActivities(viewerUserId?: string): Promise<Feed
       .select(FEED_COLUMNS)
       .in("user_id", mutualIds)
       .eq("status", "watched")
-      .or("rating.not.is.null,review.not.is.null")
+      .not("review", "is", null)
+      .neq("review", "")
       .order("updated_at", { ascending: false })
       .limit(6);
 
     if (error || !data) return [];
 
-    const avatars = await avatarUrls(data.map((row) => row.profiles.avatar_path));
-    return data.map((row) => ({
+    const withReview = data.filter((row) => Boolean(row.review?.trim()));
+    const avatars = await avatarUrls(withReview.map((row) => row.profiles.avatar_path));
+    return withReview.map((row) => ({
       id: row.id,
       username: row.profiles.username,
       avatarUrl: avatars.get(row.profiles.avatar_path ?? "") ?? null,
@@ -534,6 +539,9 @@ export async function fetchProfile(
   if (normalized === "zeynepsinema") {
     return ZEYNEP_DEMO_PROFILE;
   }
+  if (isEditorUsername(normalized)) {
+    return getEditorProfilePayload();
+  }
 
   const privateDisplayName = PRIVATE_DEMO_PROFILES[normalized];
   if (privateDisplayName) {
@@ -572,8 +580,7 @@ export async function fetchProfile(
   }
 
   const db = publicClient();
-  const isUuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
 
   let profile: {
     id: string;

@@ -30,6 +30,7 @@ import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuth } from "@/hooks/use-auth";
+import { EDITOR_USERNAME, THEMATIC_LISTS } from "@/lib/editorial-lists";
 import { mutualActivitiesOptions, trendingOptions } from "@/lib/queries";
 
 const TITLE = "Dizilog — Sosyal Dizi Günlüğü ve Keşif Platformu";
@@ -52,99 +53,6 @@ export const Route = createFileRoute("/")({
   errorComponent: RouteError,
   notFoundComponent: () => <RouteNotFound />,
 });
-
-const THEMATIC_LISTS = [
-  {
-    id: "mini-diziler",
-    title: "Hafta Sonu Bitirmelik Mini Diziler",
-    description:
-      "Tek oturuşta veya bir hafta sonunda eksiksiz biten, temposu hiç düşmeyen kısa başyapıtlar.",
-    curator: "Dizilog Editör",
-    countLabel: "6 dizi · Kısa maraton",
-    filter: "surukle",
-    posters: [
-      { name: "Chernobyl", path: "/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg" },
-      { name: "The Queen's Gambit", path: "/zU0htwkhNvBQdVSIKB9s6hgVeFK.jpg" },
-      { name: "Fleabag", path: "/27vEYsRKa3eAniwmoccOoluEXQ1.jpg" },
-      { name: "Squid Game", path: "/dDlEmu3EZ0Pgg93K2SVNLCjCSvE.jpg" },
-    ],
-  },
-  {
-    id: "zihin-yakan",
-    title: "Zihin Yakan Bilimkurgu & Paralel Evrenler",
-    description:
-      "Zaman döngüleri, bellek oyunları ve her bölümde yeni bir teori üreten distopik dünyalar.",
-    curator: "Dizilog Editör",
-    countLabel: "8 dizi · Bilimkurgu",
-    filter: "zihin",
-    posters: [
-      { name: "Dark", path: "/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg" },
-      { name: "Severance", path: "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg" },
-      { name: "Silo", path: "/r2QXomqKjkKHVtYGGtkf2l2Y7go.jpg" },
-      { name: "Black Mirror", path: "/5UaYsGZOFhjFDwQh6GuLjjA1WlF.jpg" },
-    ],
-  },
-  {
-    id: "suc-polisiye",
-    title: "Tek Nefeste Soluksuz Polisiye & Suç",
-    description:
-      "Ahlaki sınırları zorlayan anti-kahramanlar ve gerçekçi sokak dedektifliği hikâyeleri.",
-    curator: "Dizilog Editör",
-    countLabel: "9 dizi · Suç & Polisiye",
-    filter: "suc",
-    posters: [
-      { name: "Breaking Bad", path: "/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg" },
-      { name: "Better Call Saul", path: "/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg" },
-      { name: "The Wire", path: "/4lbclFySvugI51fwsyxBTOm4DqK.jpg" },
-      { name: "Narcos", path: "/rTmal9fDbwh5F0waol2hq35U4ah.jpg" },
-    ],
-  },
-  {
-    id: "karanlik-gece",
-    title: "Karanlık & Gizem Dolu Gece Atmosferleri",
-    description:
-      "Gece yarısı izlemeye uygun, psikolojik gerilimi ve karanlık sinematografisi güçlü yapımlar.",
-    curator: "Dizilog Editör",
-    countLabel: "10 dizi · Gerilim & Gizem",
-    filter: "karanlik",
-    posters: [
-      { name: "True Detective", path: "/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg" },
-      { name: "Mindhunter", path: "/fbKE87mojpIETWepSbD5Qt741fp.jpg" },
-      { name: "Mr. Robot", path: "/oKIBhzZzDX07SoE2bOLhq2EE8rf.jpg" },
-      { name: "Dexter", path: "/q8dWfc4JwQuv3HayIZeO84jAXED.jpg" },
-    ],
-  },
-  {
-    id: "kafa-dagit",
-    title: "İyi Hissettiren Zeki Komedi & Sitcomlar",
-    description:
-      "Sıcak ekip dinamiği, keskin diyaloglar ve günün yorgunluğunu alan keyifli bölümler.",
-    curator: "Dizilog Editör",
-    countLabel: "12 dizi · Komedi",
-    filter: "sitcom",
-    posters: [
-      { name: "Ted Lasso", path: "/5fhZdwP1DVJ0FyVH6vrFdHwpXIn.jpg" },
-      { name: "The Office", path: "/qWnJzyZhyy74gjpSjIXWmuk0ifX.jpg" },
-      { name: "Brooklyn Nine-Nine", path: "/hgRMSOt7a1b8qyQR68vUixJPang.jpg" },
-      { name: "The Bear", path: "/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg" },
-    ],
-  },
-  {
-    id: "tarihi-gercek",
-    title: "Güç Savaşları & Tarihî Başyapıtlar",
-    description:
-      "Tarihî dönem atmosferi, taht entrikaları ve büyük aile imparatorluklarının perde arkası.",
-    curator: "Dizilog Editör",
-    countLabel: "7 dizi · Tarih & Dram",
-    filter: "tarihi",
-    posters: [
-      { name: "Shōgun", path: "/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg" },
-      { name: "The Crown", path: "/1M876KPjulVwppEpldhdc8V4o68.jpg" },
-      { name: "Succession", path: "/7HW47XbkNQ5fiwQFYGWdw9gs144.jpg" },
-      { name: "The Sopranos", path: "/rTc7ZXdroqjkKivFPvCPX0Ru7uw.jpg" },
-    ],
-  },
-];
 
 const TOP_RATED_SHOWS = [
   {
@@ -628,55 +536,66 @@ function Index() {
               </p>
             </div>
             <Link
-              to="/search"
-              search={{}}
+              to="/u/$username"
+              params={{ username: EDITOR_USERNAME }}
               className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-violet-400 transition-colors hover:text-violet-300"
             >
-              Keşfete git <ArrowRight className="size-3.5" aria-hidden />
+              Tüm editör listeleri <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>
 
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {THEMATIC_LISTS.map((list) => (
-              <li key={list.id}>
+              <li
+                key={list.id}
+                className="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/45"
+              >
                 <Link
-                  to="/search"
-                  search={{ filtre: list.filter }}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/45"
+                  to="/u/$username"
+                  params={{ username: EDITOR_USERNAME }}
+                  search={{ list: list.id }}
+                  className="block flex-1 focus-visible:outline-none"
                 >
-                  <div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {list.posters.map((item) => (
-                        <Poster
-                          key={`${list.id}-${item.name}`}
-                          path={item.path}
-                          name={item.name}
-                          size="w342"
-                          className="rounded-lg"
-                        />
-                      ))}
-                    </div>
-
-                    <h3 className="mt-4 font-display text-base font-bold text-white transition-colors group-hover:text-violet-300">
-                      {list.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                      {list.description}
-                    </p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {list.shows.map((show) => (
+                      <Poster
+                        key={`${list.id}-${show.tmdbId}`}
+                        path={show.posterPath}
+                        name={show.name}
+                        size="w342"
+                        className="rounded-lg"
+                      />
+                    ))}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
-                    <span className="inline-flex items-center gap-2 font-medium text-white">
-                      <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-amber-500 text-[10px] font-bold text-white">
-                        D
-                      </span>
-                      {list.curator}
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                      {list.countLabel}
-                    </span>
-                  </div>
+                  <h3 className="mt-4 font-display text-base font-bold text-white transition-colors group-hover:text-violet-300">
+                    {list.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                    {list.description}
+                  </p>
                 </Link>
+
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
+                  <Link
+                    to="/u/$username"
+                    params={{ username: EDITOR_USERNAME }}
+                    className="inline-flex items-center gap-2 font-medium text-white transition-colors hover:text-violet-300"
+                  >
+                    <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-amber-500 text-[10px] font-bold text-white">
+                      D
+                    </span>
+                    {list.curator}
+                  </Link>
+                  <Link
+                    to="/u/$username"
+                    params={{ username: EDITOR_USERNAME }}
+                    search={{ list: list.id }}
+                    className="font-mono text-[11px] text-slate-400 tabular-nums transition-colors hover:text-violet-300"
+                  >
+                    {list.shows.length} dizi · {list.tag}
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

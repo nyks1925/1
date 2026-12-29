@@ -50,6 +50,7 @@ export function EntryEditor({ show }: { show: ShowSummary }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["my-entry", userId, show.id] }),
       queryClient.invalidateQueries({ queryKey: ["feed"] }),
+      queryClient.invalidateQueries({ queryKey: ["my-feed-entries"] }),
       queryClient.invalidateQueries({ queryKey: ["show-reviews", show.id] }),
       queryClient.invalidateQueries({ queryKey: ["profile"] }),
     ]);
@@ -71,10 +72,15 @@ export function EntryEditor({ show }: { show: ShowSummary }) {
         { onConflict: "user_id,tmdb_id" },
       );
       if (error) throw error;
+      return entry;
     },
-    onSuccess: async () => {
+    onSuccess: async (entry) => {
       await refresh();
-      toast.success("Kaydedildi");
+      toast.success(
+        entry.status === "watched" && entry.review
+          ? "Kaydedildi ve Sosyal Akış'ta paylaşıldı"
+          : "Kaydedildi",
+      );
     },
     onError: () => toast.error("Kaydedilemedi. Lütfen tekrar dene."),
   });

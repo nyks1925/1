@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageSquareHeart, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { FeedCard } from "@/components/feed-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { feedOptions } from "@/lib/queries";
 import type { FeedItem } from "@/lib/types";
 
@@ -130,14 +131,56 @@ type SortMode = "recent" | "likes" | "rating";
 
 function SocialFeedPage() {
   const { data: liveFeed } = useSuspenseQuery(feedOptions());
-  const { user } = useAuth();
+  const { user, username, avatarUrl } = useAuth();
   const [sort, setSort] = useState<SortMode>("recent");
   const [filterText, setFilterText] = useState("");
   const [liveLikeCounts, setLiveLikeCounts] = useState<Record<string, number>>({});
 
-  // Merge real member reviews from database with curated community reviews (deduplicated)
-  const seen = new Set(liveFeed.map((item) => item.id));
-  const merged = [...liveFeed, ...COMMUNITY_REVIEWS.filter((c) => !seen.has(c.id))];
+  // Also load the signed-in user's own reviewed entries directly from Supabase so
+  // they show up immediately even when server-side admin credentials are unavailable.
+  const myReviewedQuery = useQuery({
+    queryKey: ["my-feed-entries", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const { data, error } = await supabase
+        .from("entries")
+        .select("id, tmdb_id, show_name, poster_path, first_air_year, rating, review, updated_at")
+        .eq("user_id", user.id)
+        .eq("status", "watched")
+        .not("review", "is", null)
+        .neq("review", "")
+        .order("updated_at", { ascending: false })
+        .limit(40);
+      if (error || !data) return [];
+      return data.filter((row) => Boolean(row.review?.trim()));
+    },
+  });
+
+  const myFeedItems: FeedItem[] = user?.id
+    ? (myReviewedQuery.data ?? []).map((row) => ({
+        id: row.id,
+        username: username || user.id,
+        avatarUrl,
+        tmdbId: row.tmdb_id,
+        showName: row.show_name,
+        posterPath: row.poster_path,
+        year: row.first_air_year,
+        rating: row.rating,
+        review: row.review,
+        updatedAt: row.updated_at,
+      }))
+    : [];
+
+  // Only show entries that actually contain a review (star-only entries never appear in the feed).
+  const dbReviewed = [...liveFeed, ...myFeedItems].filter((item) => Boolean(item.review?.trim()));
+  const seen = new Set<string>();
+  const uniqueDb = dbReviewed.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  const merged = [...uniqueDb, ...COMMUNITY_REVIEWS.filter((c) => !seen.has(c.id))];
 
   const q = filterText.trim().toLowerCase();
   const filtered = merged.filter((item) => {
