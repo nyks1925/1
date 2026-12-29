@@ -29,9 +29,18 @@ async function avatarUrls(paths: (string | null)[]): Promise<Map<string, string>
     console.warn("[avatars] could not sign urls", error.message);
     return urls;
   }
-  // Browsers reach storage through the public backend address.
-  const serverBase = (process.env["SUPABASE_URL"] ?? "").replace(/\/+$/, "");
-  const publicBase = (import.meta.env["VITE_SUPABASE_URL"] ?? serverBase).replace(/\/+$/, "");
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+  const serverBase = (
+    process.env["VITE_SUPABASE_URL"] ??
+    process.env["vite_supabase_url"] ??
+    process.env["SUPABASE_URL"] ??
+    ""
+  ).replace(/\/+$/, "");
+  const publicBase = (
+    import.meta.env["VITE_SUPABASE_URL"] ??
+    env["vite_supabase_url"] ??
+    serverBase
+  ).replace(/\/+$/, "");
   for (const item of data) {
     if (!item.path || !item.signedUrl) continue;
     const url =

@@ -71,7 +71,11 @@ function sanitizeEnv(value: string | undefined): string | undefined {
 }
 
 function createSupabaseAdminClient() {
-  const SUPABASE_URL = sanitizeEnv(process.env["SUPABASE_URL"]);
+  const SUPABASE_URL = sanitizeEnv(
+    process.env["VITE_SUPABASE_URL"] ||
+      process.env["vite_supabase_url"] ||
+      process.env["SUPABASE_URL"],
+  );
   const SUPABASE_SERVICE_ROLE_KEY = sanitizeEnv(process.env["SUPABASE_SERVICE_ROLE_KEY"]);
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !/^https?:\/\//i.test(SUPABASE_URL)) {
