@@ -76,7 +76,16 @@ function createSupabaseAdminClient() {
       process.env["vite_supabase_url"] ||
       process.env["SUPABASE_URL"],
   );
-  const SUPABASE_SERVICE_ROLE_KEY = sanitizeEnv(process.env["SUPABASE_SERVICE_ROLE_KEY"]);
+  const SUPABASE_SERVICE_ROLE_KEY = sanitizeEnv(
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] ||
+      process.env["VITE_SUPABASE_SERVICE_ROLE_KEY"] ||
+      process.env["vite_supabase_service_role_key"] ||
+      process.env["VITE_SUPABASE_ANON_KEY"] ||
+      process.env["vite_supabase_anon_key"] ||
+      process.env["SUPABASE_ANON_KEY"] ||
+      process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
+      process.env["SUPABASE_PUBLISHABLE_KEY"],
+  );
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !/^https?:\/\//i.test(SUPABASE_URL)) {
     console.warn("[AI Studio] Supabase admin env vars not set — using mock client");

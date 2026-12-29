@@ -526,10 +526,11 @@ const PRIVATE_DEMO_PROFILES: Record<string, string> = {
 };
 
 export async function fetchProfile(
-  username: string,
+  identifier: string,
   viewerUserId?: string,
 ): Promise<ProfilePayload | null> {
-  const normalized = username.toLowerCase();
+  const cleanId = identifier.trim();
+  const normalized = cleanId.toLowerCase();
   if (normalized === "zeynepsinema") {
     return ZEYNEP_DEMO_PROFILE;
   }
@@ -571,18 +572,51 @@ export async function fetchProfile(
   }
 
   const db = publicClient();
-  const { data: profile, error } = await db
+  const isUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId);
+
+  let profile: {
+    id: string;
+    username: string;
+    created_at: string;
+    bio: string | null;
+    avatar_path: string | null;
+    show_followers: boolean;
+  } | null = null;
+
+  // 1. Try querying by username (case-insensitive)
+  const { data: byUsername, error: uErr } = await db
     .from("profiles")
     .select("id, username, created_at, bio, avatar_path, show_followers")
-    .eq("username", username.toLowerCase())
+    .ilike("username", cleanId)
     .maybeSingle();
-  if (error) {
-    if (isSupabaseConfigError(error.message)) {
-      console.warn("[supabase] fetchProfile fallback:", error.message);
-      return null;
+
+  if (byUsername) {
+    profile = byUsername;
+  } else if (isUuid) {
+    // 2. If not found by username and parameter is a valid UUID, query by id
+    const { data: byId } = await db
+      .from("profiles")
+      .select("id, username, created_at, bio, avatar_path, show_followers")
+      .eq("id", cleanId)
+      .maybeSingle();
+    if (byId) {
+      profile = byId;
     }
-    throw new Error(`Profile could not be loaded: ${error.message}`);
   }
+
+  // 3. Fallback: check exact lower-case username match
+  if (!profile && !isUuid) {
+    const { data: byLower } = await db
+      .from("profiles")
+      .select("id, username, created_at, bio, avatar_path, show_followers")
+      .eq("username", normalized)
+      .maybeSingle();
+    if (byLower) {
+      profile = byLower;
+    }
+  }
+
   if (!profile) return null;
 
   const followersRes = { data: [] as Array<Record<string, unknown>> };

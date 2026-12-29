@@ -95,6 +95,31 @@ export type ProfileMarathonStats = {
   topPlatformShare: string;
 };
 
+export type ProfilePayload = {
+  id: string;
+  username: string;
+  displayName?: string;
+  isDemo?: boolean;
+  isPrivate?: boolean;
+  joinedAt: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  showFollowers: boolean;
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  followers: { username: string; avatarUrl: string | null }[];
+  following: { username: string; avatarUrl: string | null }[];
+  favorites: { tmdbId: number; showName: string; posterPath: string | null; year: number | null }[];
+  entries: ProfileEntry[];
+  badges: ProfileBadge[];
+  stats: ProfileMarathonStats;
+  upNext: UpNextShow[];
+  dropped: DroppedShow[];
+  lists: ProfileListSummary[];
+  recentActivity: FeedItem[];
+};
+
 export function posterUrl(path: string | null, size: "w185" | "w342" | "w500" = "w342") {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
 }

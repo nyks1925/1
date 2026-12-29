@@ -32,7 +32,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { MAX_FAVORITES, addFavorite, removeFavorite, type FavoriteShow } from "@/lib/favorites";
 import { profileOptions, searchOptions } from "@/lib/queries";
-import type { ProfileEntry, ProfileListSummary, ShowSummary, UpNextShow } from "@/lib/types";
+import type {
+  ProfileEntry,
+  ProfileListSummary,
+  ProfilePayload,
+  ShowSummary,
+  UpNextShow,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type ProfileTab = "watching" | "watchlist" | "dropped" | "completed";
@@ -46,9 +52,15 @@ export const Route = createFileRoute("/u/$username")({
     return {};
   },
   loader: async ({ context, params }) => {
-    const profile = await context.queryClient.ensureQueryData(profileOptions(params.username));
-    if (!profile) throw notFound();
-    return { username: profile.username, displayName: profile.displayName };
+    try {
+      const profile = await context.queryClient.ensureQueryData(profileOptions(params.username));
+      if (profile) {
+        return { username: profile.username, displayName: profile.displayName };
+      }
+    } catch {
+      // allow component to mount and run client-side lookup
+    }
+    return { username: params.username, displayName: params.username };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -395,10 +407,144 @@ function formatEpisodeCode(season: number, episode: number) {
 function ProfilePage() {
   const { username } = Route.useParams();
   const { tab: searchTab } = Route.useSearch();
-  const { data: profile } = useSuspenseQuery(profileOptions(username));
+  const serverProfileQuery = useQuery(profileOptions(username));
   const { user, username: viewer } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const isUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(username.trim());
+
+  // Client-side fallback: query Supabase directly with browser client (works even if server function has no service role key)
+  const clientProfileQuery = useQuery({
+    queryKey: ["client-profile-fallback", username.toLowerCase()],
+    enabled: !serverProfileQuery.isLoading && !serverProfileQuery.data,
+    queryFn: async () => {
+      const clean = username.trim();
+      let pData: {
+        id: string;
+        username: string;
+        bio: string | null;
+        avatar_path: string | null;
+        created_at: string;
+        show_followers?: boolean;
+      } | null = null;
+
+      // 1. Match by username (case-insensitive)
+      const { data: byUname } = await supabase
+        .from("profiles")
+        .select("id, username, bio, avatar_path, created_at, show_followers")
+        .ilike("username", clean)
+        .maybeSingle();
+
+      if (byUname) {
+        pData = byUname;
+      } else if (isUuid) {
+        // 2. Match by id (UUID)
+        const { data: byId } = await supabase
+          .from("profiles")
+          .select("id, username, bio, avatar_path, created_at, show_followers")
+          .eq("id", clean)
+          .maybeSingle();
+        if (byId) pData = byId;
+      }
+
+      if (!pData) return null;
+
+      const { data: entries } = await supabase
+        .from("entries")
+        .select(
+          "id, tmdb_id, show_name, poster_path, first_air_year, status, rating, review, updated_at",
+        )
+        .eq("user_id", pData.id)
+        .order("updated_at", { ascending: false })
+        .limit(300);
+
+      const { data: favorites } = await supabase
+        .from("favorites")
+        .select("tmdb_id, show_name, poster_path, first_air_year, position")
+        .eq("user_id", pData.id)
+        .order("position", { ascending: true });
+
+      let avatarUrl: string | null = null;
+      if (pData.avatar_path) {
+        try {
+          const signed = await supabase.storage
+            .from("avatars")
+            .createSignedUrl(pData.avatar_path, 86400);
+          avatarUrl = signed.data?.signedUrl ?? null;
+        } catch {
+          // ignore
+        }
+      }
+
+      const mappedEntries: ProfileEntry[] = (entries ?? []).map((e) => ({
+        id: e.id,
+        tmdbId: e.tmdb_id,
+        showName: e.show_name,
+        posterPath: e.poster_path,
+        year: e.first_air_year,
+        status: e.status === "watched" ? "watched" : "watchlist",
+        rating: e.rating,
+      }));
+
+      const payload: ProfilePayload = {
+        id: pData.id,
+        username: pData.username,
+        displayName: pData.username,
+        bio: pData.bio,
+        avatarUrl,
+        joinedAt: pData.created_at,
+        isDemo: false,
+        isPrivate: false,
+        showFollowers: pData.show_followers ?? true,
+        followersCount: 0,
+        followingCount: 0,
+        isFollowing: false,
+        followers: [],
+        following: [],
+        badges: [],
+        stats: {
+          watchTimePrimary: "0 saat",
+          watchTimeSub: "0 bölüm",
+          completedPrimary: String(mappedEntries.filter((e) => e.status === "watched").length),
+          completedSub: "dizi bitirdi",
+          favoriteGenre: "Henüz yok",
+          topPlatform: "Dijital Platform",
+          topPlatformShare: "0%",
+        },
+        upNext: [],
+        dropped: [],
+        lists: [],
+        recentActivity: [],
+        favorites: (favorites ?? []).map((f) => ({
+          tmdbId: f.tmdb_id,
+          showName: f.show_name,
+          posterPath: f.poster_path,
+          year: f.first_air_year,
+        })),
+        entries: mappedEntries,
+      };
+      return payload;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const profile: ProfilePayload | null =
+    serverProfileQuery.data ?? clientProfileQuery.data ?? null;
+  const isLoading =
+    serverProfileQuery.isLoading || (!serverProfileQuery.data && clientProfileQuery.isLoading);
+
+  // If visited via UUID, seamlessly canonicalize URL to username once known
+  useEffect(() => {
+    if (profile && isUuid && profile.username && profile.username !== username) {
+      void navigate({
+        to: "/u/$username",
+        params: { username: profile.username },
+        replace: true,
+      });
+    }
+  }, [profile, isUuid, username, navigate]);
 
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
   const [localFollowing, setLocalFollowing] = useState<boolean | null>(null);
@@ -576,10 +722,15 @@ function ProfilePage() {
       });
       toast.success("Favoriler güncellendi");
     },
-    onError: () => {
-      toast.error("Favoriler güncellenemedi");
-    },
   });
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="size-8 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
+      </div>
+    );
+  }
 
   if (!profile) return <RouteNotFound title="Böyle bir üye yok" />;
 

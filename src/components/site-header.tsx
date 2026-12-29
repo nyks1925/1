@@ -72,10 +72,7 @@ function AccountControl() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem asChild>
-          <Link
-            to="/u/$username"
-            params={{ username: username ?? user.email?.split("@")[0] ?? user.id }}
-          >
+          <Link to="/u/$username" params={{ username: username || user.id }}>
             <User className="size-4" aria-hidden /> Profilim
           </Link>
         </DropdownMenuItem>
