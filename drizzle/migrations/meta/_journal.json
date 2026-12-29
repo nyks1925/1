@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798286927529,
+      "tag": "0000_create_profiles_and_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798287886461,
+      "tag": "0001_restrict_direct_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798288076173,
+      "tag": "0002_profile_bio_avatar_favorites",
+      "breakpoints": true
+    }
+  ]
+}
