@@ -1,10 +1,18 @@
 export type TmdbError = "missing_key" | "unavailable" | "not_found";
 
+export type TmdbSearchResult = {
+  results: ShowSummary[];
+  error: TmdbError | null;
+  errorMessage?: string | null;
+};
+
 export type ShowSummary = {
   id: number;
   name: string;
+  originalName?: string | null;
   posterPath: string | null;
   year: number | null;
+  voteAverage?: number | null;
   overview: string;
 };
 

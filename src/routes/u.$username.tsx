@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { Poster } from "@/components/poster";
 import { ProfileEditor } from "@/components/profile-editor";
-import { RouteError, RouteNotFound } from "@/components/route-states";
+import { RouteError, RouteNotFound, TmdbNotice } from "@/components/route-states";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -118,6 +118,10 @@ function InlineFavoritePicker({
         <div className="z-20 mt-2 max-w-md rounded-xl border border-white/10 bg-[#121622] shadow-xl">
           {search.isLoading ? (
             <p className="p-3 text-sm text-muted-foreground">Aranıyor…</p>
+          ) : search.data?.error ? (
+            <div className="p-2">
+              <TmdbNotice error={search.data.error} message={search.data.errorMessage} compact />
+            </div>
           ) : results.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">Sonuç bulunamadı.</p>
           ) : (
@@ -200,6 +204,10 @@ function InlineWatchlistSearch({
         <div className="mt-3 rounded-xl border border-white/10 bg-[#121622] shadow-lg">
           {search.isLoading ? (
             <p className="p-3 text-xs text-muted-foreground">Aranıyor…</p>
+          ) : search.data?.error ? (
+            <div className="p-2">
+              <TmdbNotice error={search.data.error} message={search.data.errorMessage} compact />
+            </div>
           ) : results.length === 0 ? (
             <p className="p-3 text-xs text-muted-foreground">Sonuç bulunamadı.</p>
           ) : (
@@ -412,8 +420,9 @@ function ProfilePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const isUuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(username.trim());
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    username.trim(),
+  );
 
   // Client-side fallback: query Supabase directly with browser client (works even if server function has no service role key)
   const clientProfileQuery = useQuery({
@@ -530,8 +539,7 @@ function ProfilePage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const profile: ProfilePayload | null =
-    serverProfileQuery.data ?? clientProfileQuery.data ?? null;
+  const profile: ProfilePayload | null = serverProfileQuery.data ?? clientProfileQuery.data ?? null;
   const isLoading =
     serverProfileQuery.isLoading || (!serverProfileQuery.data && clientProfileQuery.isLoading);
 
@@ -1537,6 +1545,14 @@ function ProfilePage() {
                       <div className="mt-3 rounded-xl border border-white/10 bg-[#121622] shadow-lg">
                         {watchingSearch.isLoading ? (
                           <p className="p-3 text-xs text-muted-foreground">Aranıyor…</p>
+                        ) : watchingSearch.data?.error ? (
+                          <div className="p-2">
+                            <TmdbNotice
+                              error={watchingSearch.data.error}
+                              message={watchingSearch.data.errorMessage}
+                              compact
+                            />
+                          </div>
                         ) : (watchingSearch.data?.results ?? []).filter(
                             (r) => !upNextList.some((u) => u.tmdbId === r.id),
                           ).length === 0 ? (

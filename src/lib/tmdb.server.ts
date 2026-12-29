@@ -2,11 +2,37 @@ import { z } from "zod";
 
 import type { ShowDetails, ShowSummary, TmdbError, TrendingShow } from "./types";
 
-type TmdbResult = { ok: true; data: unknown } | { ok: false; reason: TmdbError };
+type TmdbResult = { ok: true; data: unknown } | { ok: false; reason: TmdbError; message: string };
+
+function sanitizeEnv(value: string | undefined): string | undefined {
+  const cleaned = value?.trim().replace(/^['"]|['"]$/g, "");
+  return cleaned ? cleaned : undefined;
+}
+
+function getTmdbApiKey(): string | undefined {
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const procEnv = typeof process !== "undefined" ? process.env : undefined;
+  return (
+    sanitizeEnv(import.meta.env["VITE_TMDB_API_KEY"]) ||
+    sanitizeEnv(import.meta.env["vite_tmdb_api_key"]) ||
+    sanitizeEnv(metaEnv?.["VITE_TMDB_API_KEY"]) ||
+    sanitizeEnv(metaEnv?.["vite_tmdb_api_key"]) ||
+    sanitizeEnv(procEnv?.["VITE_TMDB_API_KEY"]) ||
+    sanitizeEnv(procEnv?.["vite_tmdb_api_key"]) ||
+    sanitizeEnv(procEnv?.["TMDB_API_KEY"])
+  );
+}
 
 async function tmdb(path: string, params: Record<string, string> = {}): Promise<TmdbResult> {
-  const key = process.env["TMDB_API_KEY"];
-  if (!key) return { ok: false, reason: "missing_key" };
+  const key = getTmdbApiKey();
+  if (!key) {
+    return {
+      ok: false,
+      reason: "missing_key",
+      message:
+        "TMDB API anahtarı bulunamadı. Lütfen VITE_TMDB_API_KEY veya vite_tmdb_api_key ortam değişkenini ekleyip projeyi yeniden dağıt (redeploy) et.",
+    };
+  }
 
   const url = new URL(`https://api.themoviedb.org/3${path}`);
   url.searchParams.set("language", "tr-TR");
@@ -19,15 +45,53 @@ async function tmdb(path: string, params: Record<string, string> = {}): Promise<
 
   try {
     const res = await fetch(url, { headers });
-    if (res.status === 404) return { ok: false, reason: "not_found" };
     if (!res.ok) {
-      console.error(`[tmdb] ${path} failed with status ${res.status}`);
-      return { ok: false, reason: "unavailable" };
+      let apiDetail = "";
+      try {
+        const body = (await res.json()) as { status_message?: unknown };
+        if (typeof body?.status_message === "string" && body.status_message.trim()) {
+          apiDetail = `: ${body.status_message.trim()}`;
+        }
+      } catch {
+        // ignore non-JSON error body
+      }
+      console.error(`[tmdb] ${path} failed with status ${res.status}${apiDetail}`);
+      if (res.status === 404) {
+        return {
+          ok: false,
+          reason: "not_found",
+          message: `Aranan içerik TMDB'de bulunamadı (HTTP 404)${apiDetail}`,
+        };
+      }
+      if (res.status === 401) {
+        return {
+          ok: false,
+          reason: "unavailable",
+          message: `TMDB API anahtarı geçersiz veya yetkisiz (HTTP 401)${apiDetail}`,
+        };
+      }
+      if (res.status === 429) {
+        return {
+          ok: false,
+          reason: "unavailable",
+          message: "TMDB API istek limiti aşıldı (HTTP 429). Lütfen biraz sonra tekrar dene.",
+        };
+      }
+      return {
+        ok: false,
+        reason: "unavailable",
+        message: `TMDB API hatası (HTTP ${res.status})${apiDetail}`,
+      };
     }
     return { ok: true, data: await res.json() };
   } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
     console.error("[tmdb] request failed", error);
-    return { ok: false, reason: "unavailable" };
+    return {
+      ok: false,
+      reason: "unavailable",
+      message: `TMDB API isteği başarısız oldu: ${detail}`,
+    };
   }
 }
 
@@ -39,6 +103,7 @@ const summarySchema = z.object({
   origin_country: z.array(z.string()).nullish(),
   poster_path: z.string().nullish(),
   first_air_date: z.string().nullish(),
+  vote_average: z.number().nullish(),
   overview: z.string().nullish(),
 });
 
@@ -57,11 +122,19 @@ function yearOf(date: string | null | undefined): number | null {
 }
 
 function toSummary(raw: z.infer<typeof summarySchema>): ShowSummary {
+  const name = raw.name || raw.original_name || "İsimsiz dizi";
+  const originalName = raw.original_name && raw.original_name !== name ? raw.original_name : null;
+  const voteAverage =
+    typeof raw.vote_average === "number" && raw.vote_average > 0
+      ? Number(raw.vote_average.toFixed(1))
+      : null;
   return {
     id: raw.id,
-    name: raw.name || raw.original_name || "İsimsiz dizi",
+    name,
+    originalName,
     posterPath: raw.poster_path ?? null,
     year: yearOf(raw.first_air_date),
+    voteAverage,
     overview: raw.overview ?? "",
   };
 }
@@ -207,24 +280,25 @@ function shuffleArray<T>(items: T[]): T[] {
 
 export async function searchTmdbShows(
   q: string,
-): Promise<{ results: ShowSummary[]; error: TmdbError | null }> {
+): Promise<{ results: ShowSummary[]; error: TmdbError | null; errorMessage: string | null }> {
   const res = await tmdb("/search/tv", { query: q, include_adult: "false", page: "1" });
   if (!res.ok) {
-    if (res.reason === "missing_key") {
-      const lower = q.toLowerCase();
-      const matched = POPULAR_CATALOG.filter((s) => s.name.toLowerCase().includes(lower));
-      return { results: matched, error: null };
-    }
-    return { results: [], error: res.reason };
+    return { results: [], error: res.reason, errorMessage: res.message };
   }
   const parsed = z.object({ results: z.array(summarySchema) }).safeParse(res.data);
-  if (!parsed.success) return { results: [], error: "unavailable" };
-  return { results: parsed.data.results.map(toSummary), error: null };
+  if (!parsed.success) {
+    return {
+      results: [],
+      error: "unavailable",
+      errorMessage: "TMDB arama yanıtı beklenmeyen biçimde geldi.",
+    };
+  }
+  return { results: parsed.data.results.map(toSummary), error: null, errorMessage: null };
 }
 
 export async function discoverTmdbShows(
   query: Record<string, string>,
-): Promise<{ results: ShowSummary[]; error: TmdbError | null }> {
+): Promise<{ results: ShowSummary[]; error: TmdbError | null; errorMessage: string | null }> {
   const res = await tmdb("/discover/tv", {
     include_adult: "false",
     sort_by: "popularity.desc",
@@ -233,30 +307,42 @@ export async function discoverTmdbShows(
     ...query,
   });
   if (!res.ok) {
-    if (res.reason === "missing_key") {
-      return { results: shuffleArray(POPULAR_CATALOG), error: null };
-    }
-    return { results: [], error: res.reason };
+    return { results: [], error: res.reason, errorMessage: res.message };
   }
   const parsed = z.object({ results: z.array(summarySchema) }).safeParse(res.data);
-  if (!parsed.success) return { results: [], error: "unavailable" };
-  return { results: parsed.data.results.map(toSummary), error: null };
+  if (!parsed.success) {
+    return {
+      results: [],
+      error: "unavailable",
+      errorMessage: "TMDB keşfet yanıtı beklenmeyen biçimde geldi.",
+    };
+  }
+  return { results: parsed.data.results.map(toSummary), error: null, errorMessage: null };
 }
 
 export async function fetchPopularRandomShows(): Promise<{
   results: ShowSummary[];
   error: TmdbError | null;
+  errorMessage: string | null;
 }> {
   const randomPage = String(Math.floor(Math.random() * 5) + 1);
   const res = await tmdb("/tv/popular", { page: randomPage });
   if (!res.ok) {
-    return { results: shuffleArray(POPULAR_CATALOG), error: null };
+    return { results: shuffleArray(POPULAR_CATALOG), error: res.reason, errorMessage: res.message };
   }
   const parsed = z.object({ results: z.array(summarySchema) }).safeParse(res.data);
   if (!parsed.success || parsed.data.results.length === 0) {
-    return { results: shuffleArray(POPULAR_CATALOG), error: null };
+    return {
+      results: shuffleArray(POPULAR_CATALOG),
+      error: "unavailable",
+      errorMessage: "TMDB popüler diziler yanıtı beklenmeyen biçimde geldi.",
+    };
   }
-  return { results: shuffleArray(parsed.data.results.map(toSummary)), error: null };
+  return {
+    results: shuffleArray(parsed.data.results.map(toSummary)),
+    error: null,
+    errorMessage: null,
+  };
 }
 
 const detailsSchema = summarySchema.extend({
@@ -481,7 +567,7 @@ export async function fetchTrendingShows(): Promise<TrendingShow[]> {
 
 export async function fetchTmdbShow(
   id: number,
-): Promise<{ show: ShowDetails | null; error: TmdbError | null }> {
+): Promise<{ show: ShowDetails | null; error: TmdbError | null; errorMessage: string | null }> {
   const res = await tmdb(`/tv/${id}`);
   if (!res.ok) {
     if (res.reason === "missing_key") {
@@ -495,13 +581,20 @@ export async function fetchTmdbShow(
             genres: ["Dram", "Bilim Kurgu"],
           },
           error: null,
+          errorMessage: null,
         };
       }
     }
-    return { show: null, error: res.reason };
+    return { show: null, error: res.reason, errorMessage: res.message };
   }
   const parsed = detailsSchema.safeParse(res.data);
-  if (!parsed.success) return { show: null, error: "unavailable" };
+  if (!parsed.success) {
+    return {
+      show: null,
+      error: "unavailable",
+      errorMessage: "TMDB dizi detayı beklenmeyen biçimde geldi.",
+    };
+  }
   return {
     show: {
       ...toSummary(parsed.data),
@@ -510,5 +603,6 @@ export async function fetchTmdbShow(
       genres: (parsed.data.genres ?? []).map((g) => g.name),
     },
     error: null,
+    errorMessage: null,
   };
 }

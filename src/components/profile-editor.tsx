@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Poster } from "@/components/poster";
+import { TmdbNotice } from "@/components/route-states";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,6 +63,10 @@ function FavoritePicker({
         <div className="mt-2 rounded-md border border-border">
           {search.isLoading ? (
             <p className="p-3 text-sm text-muted-foreground">Aranıyor…</p>
+          ) : search.data?.error ? (
+            <div className="p-2">
+              <TmdbNotice error={search.data.error} message={search.data.errorMessage} compact />
+            </div>
           ) : results.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">Sonuç bulunamadı.</p>
           ) : (

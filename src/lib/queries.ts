@@ -10,7 +10,7 @@ import {
   getTrendingShows,
   searchShows,
 } from "./tmdb.functions";
-import type { ShowSummary, TmdbError } from "./types";
+import type { TmdbSearchResult } from "./types";
 
 export const feedOptions = () => queryOptions({ queryKey: ["feed"], queryFn: () => getFeed() });
 
@@ -40,7 +40,20 @@ export const trendingOptions = () =>
 export const popularRandomOptions = () =>
   queryOptions({
     queryKey: ["popular-random"],
-    queryFn: () => getPopularRandomShows(),
+    queryFn: async (): Promise<TmdbSearchResult> => {
+      try {
+        return await getPopularRandomShows();
+      } catch (err) {
+        return {
+          results: [],
+          error: "unavailable",
+          errorMessage:
+            err instanceof Error
+              ? `TMDB isteği başarısız oldu: ${err.message}`
+              : "TMDB isteği sırasında beklenmeyen bir hata oluştu.",
+        };
+      }
+    },
     staleTime: 0,
   });
 
@@ -66,14 +79,40 @@ export const showOptions = (id: number) =>
 export const searchOptions = (q: string) =>
   queryOptions({
     queryKey: ["search", q],
-    queryFn: async (): Promise<{ results: ShowSummary[]; error: TmdbError | null }> =>
-      q.trim().length < 2 ? { results: [], error: null } : searchShows({ data: { q } }),
+    queryFn: async (): Promise<TmdbSearchResult> => {
+      if (q.trim().length < 2) return { results: [], error: null, errorMessage: null };
+      try {
+        return await searchShows({ data: { q } });
+      } catch (err) {
+        return {
+          results: [],
+          error: "unavailable",
+          errorMessage:
+            err instanceof Error
+              ? `TMDB arama isteği başarısız oldu: ${err.message}`
+              : "TMDB arama isteği sırasında beklenmeyen bir hata oluştu.",
+        };
+      }
+    },
     staleTime: 5 * 60 * 1000,
   });
 
 export const discoverOptions = (filter: string) =>
   queryOptions({
     queryKey: ["discover", filter],
-    queryFn: () => discoverShows({ data: { filter } }),
+    queryFn: async (): Promise<TmdbSearchResult> => {
+      try {
+        return await discoverShows({ data: { filter } });
+      } catch (err) {
+        return {
+          results: [],
+          error: "unavailable",
+          errorMessage:
+            err instanceof Error
+              ? `TMDB keşfet isteği başarısız oldu: ${err.message}`
+              : "TMDB keşfet isteği sırasında beklenmeyen bir hata oluştu.",
+        };
+      }
+    },
     staleTime: 5 * 60 * 1000,
   });

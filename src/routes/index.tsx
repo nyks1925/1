@@ -1,5 +1,5 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   BarChart3,
@@ -13,7 +13,6 @@ import {
   Heart,
   ListVideo,
   MessageSquare,
-  Search,
   Sparkles,
   Star,
   Trophy,
@@ -21,14 +20,14 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef } from "react";
 
 import heroBackdrop from "@/assets/images/dizilog_cozy_hero_1798500301745.jpg";
+import { LiveSearchBar } from "@/components/live-search-bar";
 import { Poster } from "@/components/poster";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { mutualActivitiesOptions, trendingOptions } from "@/lib/queries";
@@ -342,20 +341,7 @@ function Index() {
   const { data: trending } = useSuspenseQuery(trendingOptions());
   const { user, username, loading } = useAuth();
   const { data: mutualActivities = [] } = useQuery(mutualActivitiesOptions(user?.id));
-  const navigate = useNavigate();
-
-  const [heroQuery, setHeroQuery] = useState("");
   const trendingTrackRef = useRef<HTMLUListElement>(null);
-
-  const handleHeroSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = heroQuery.trim();
-    if (q.length >= 2) {
-      void navigate({ to: "/search", search: { q } });
-    } else {
-      void navigate({ to: "/search", search: {} });
-    }
-  };
 
   const scrollTrending = (direction: "left" | "right") => {
     const el = trendingTrackRef.current;
@@ -372,8 +358,8 @@ function Index() {
   return (
     <div className="bg-[#0B0E14] text-foreground">
       {/* 1. HERO ALANI */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0">
+      <section className="relative z-20 border-b border-white/10">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
             src={heroBackdrop}
             alt="Sıcak amber ışıklı, alacakaranlık şehir manzaralı rahat ev sineması köşesi"
@@ -407,32 +393,7 @@ function Index() {
 
           {/* Instant Search + Primary CTA */}
           <div className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-center">
-            <form
-              onSubmit={handleHeroSearch}
-              role="search"
-              className="relative flex flex-1 items-center"
-            >
-              <Search
-                className="pointer-events-none absolute left-4 size-4 text-slate-400"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                value={heroQuery}
-                onChange={(e) => setHeroQuery(e.target.value)}
-                placeholder="Dizi ara (örn. Severance, Dark, The Bear)…"
-                aria-label="Anında dizi ara"
-                className="h-12 w-full rounded-xl border-white/15 bg-white/[0.08] pl-11 pr-24 text-sm text-white placeholder:text-slate-300 backdrop-blur-md focus-visible:border-violet-400 focus-visible:ring-violet-500/40"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                variant="secondary"
-                className="absolute right-1.5 h-9 rounded-lg bg-white/15 px-3 text-xs font-medium text-white hover:bg-white/25"
-              >
-                Ara
-              </Button>
-            </form>
+            <LiveSearchBar variant="hero" ariaLabel="Anında dizi ara" className="flex-1" />
 
             {!loading && !user ? (
               <div className="flex shrink-0 items-center gap-2">

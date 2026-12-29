@@ -66,7 +66,7 @@ function ShowPage() {
   if (!show) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <TmdbNotice error={data.error ?? "unavailable"} />
+        <TmdbNotice error={data.error ?? "unavailable"} message={data.errorMessage} />
       </div>
     );
   }
