@@ -266,7 +266,7 @@ function Index() {
   return (
     <div className="bg-[#0B0E14] text-foreground">
       {/* 1. HERO ALANI */}
-      <section className="relative z-20 border-b border-white/10">
+      <section data-hero-surface="true" className="relative z-20 border-b border-border">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
             src={heroBackdrop}

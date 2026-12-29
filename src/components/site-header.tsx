@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,7 +92,7 @@ export function SiteHeader() {
   const { user, loading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0E14]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-6">
           <Logo />
@@ -148,7 +149,10 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <AccountControl />
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeSwitcher />
+          <AccountControl />
+        </div>
       </div>
     </header>
   );

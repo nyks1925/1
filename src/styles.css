@@ -52,33 +52,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
-  --radius: 0.75rem;
-  --background: oklch(0.155 0.016 258);
-  --foreground: oklch(0.96 0.006 258);
-  --card: oklch(0.195 0.018 258);
-  --card-foreground: oklch(0.96 0.006 258);
-  --popover: oklch(0.19 0.018 258);
-  --popover-foreground: oklch(0.96 0.006 258);
-  --primary: oklch(0.62 0.23 288);
-  --primary-foreground: oklch(0.99 0.004 288);
-  --secondary: oklch(0.24 0.02 258);
-  --secondary-foreground: oklch(0.94 0.008 258);
-  --muted: oklch(0.22 0.016 258);
-  --muted-foreground: oklch(0.68 0.02 258);
-  --accent: oklch(0.27 0.025 268);
-  --accent-foreground: oklch(0.98 0.005 258);
-  --destructive: oklch(0.65 0.21 22);
-  --destructive-foreground: oklch(0.98 0.003 250);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.23 288 / 60%);
-  --star: oklch(0.79 0.17 75);
-  --shadow-poster: 0 18px 36px -14px oklch(0 0 0 / 80%);
-}
-
-.dark {
+/* =====================================================================
+   KOYU (DARK) MOD — Varsayılan
+   ===================================================================== */
+:root,
+.dark,
+html[data-theme="dark"] {
   color-scheme: dark;
+  --radius: 0.75rem;
   --background: oklch(0.155 0.016 258);
   --foreground: oklch(0.96 0.006 258);
   --card: oklch(0.195 0.018 258);
@@ -115,15 +96,165 @@
   --sidebar-ring: oklch(0.62 0.23 288 / 60%);
 }
 
+/* =====================================================================
+   AYDINLIK (LIGHT) MOD — Ferah beyaz yüzeyler ve yüksek kontrastlı koyu yazı
+   ===================================================================== */
+html[data-theme="light"] {
+  color-scheme: light;
+  --background: #f7f8fc;
+  --foreground: #141824;
+  --card: #ffffff;
+  --card-foreground: #141824;
+  --popover: #ffffff;
+  --popover-foreground: #141824;
+  --primary: #6d28d9;
+  --primary-foreground: #ffffff;
+  --secondary: #edeff7;
+  --secondary-foreground: #1e2436;
+  --muted: #eef0f6;
+  --muted-foreground: #525b70;
+  --accent: #ede9fe;
+  --accent-foreground: #4c1d95;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(20, 24, 36, 0.11);
+  --input: rgba(20, 24, 36, 0.16);
+  --ring: rgba(109, 40, 217, 0.45);
+  --star: #d97706;
+  --shadow-poster: 0 14px 30px -12px rgba(20, 24, 36, 0.22);
+
+  --theme-page-bg: #f7f8fc;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f0f2f9;
+  --theme-surface-hover: #e8ecf6;
+  --theme-border: rgba(20, 24, 36, 0.11);
+  --theme-border-strong: rgba(20, 24, 36, 0.2);
+  --theme-heading: #111622;
+  --theme-body: #2d3548;
+  --theme-muted: #525b70;
+  --theme-subtle: #646f87;
+  --theme-accent-text: #5b21b6;
+  --theme-accent-strong: #4c1d95;
+  --theme-accent-soft-bg: rgba(109, 40, 217, 0.1);
+  --theme-accent-soft-border: rgba(109, 40, 217, 0.28);
+  --theme-warm-text: #b45309;
+  --theme-warm-soft-bg: rgba(217, 119, 6, 0.12);
+  --theme-warm-soft-border: rgba(217, 119, 6, 0.3);
+  --theme-btn-solid: #6d28d9;
+  --theme-btn-solid-hover: #5b21b6;
+  --theme-header-bg: rgba(247, 248, 252, 0.88);
+}
+
+/* =====================================================================
+   PEMBE (PINK) MOD — Yumuşak gül tonları ve okunaklı mürdüm yazı
+   ===================================================================== */
+html[data-theme="pink"] {
+  color-scheme: light;
+  --background: #fdf2f7;
+  --foreground: #3b0d24;
+  --card: #fff8fb;
+  --card-foreground: #3b0d24;
+  --popover: #fff9fc;
+  --popover-foreground: #3b0d24;
+  --primary: #db2777;
+  --primary-foreground: #ffffff;
+  --secondary: #fae4ee;
+  --secondary-foreground: #4c122e;
+  --muted: #f7e6ee;
+  --muted-foreground: #7a3c58;
+  --accent: #fce7f3;
+  --accent-foreground: #831843;
+  --destructive: #be123c;
+  --destructive-foreground: #ffffff;
+  --border: rgba(157, 23, 77, 0.14);
+  --input: rgba(157, 23, 77, 0.2);
+  --ring: rgba(219, 39, 119, 0.45);
+  --star: #c2410c;
+  --shadow-poster: 0 14px 30px -12px rgba(131, 24, 67, 0.22);
+
+  --theme-page-bg: #fdf2f7;
+  --theme-surface: #fff8fb;
+  --theme-surface-soft: #fae8f1;
+  --theme-surface-hover: #f6d9e7;
+  --theme-border: rgba(157, 23, 77, 0.15);
+  --theme-border-strong: rgba(157, 23, 77, 0.26);
+  --theme-heading: #35091f;
+  --theme-body: #591c3a;
+  --theme-muted: #7a3c58;
+  --theme-subtle: #8f4f6d;
+  --theme-accent-text: #be185d;
+  --theme-accent-strong: #9d174d;
+  --theme-accent-soft-bg: rgba(219, 39, 119, 0.12);
+  --theme-accent-soft-border: rgba(219, 39, 119, 0.3);
+  --theme-warm-text: #b45309;
+  --theme-warm-soft-bg: rgba(217, 119, 6, 0.12);
+  --theme-warm-soft-border: rgba(217, 119, 6, 0.3);
+  --theme-btn-solid: #db2777;
+  --theme-btn-solid-hover: #be185d;
+  --theme-header-bg: rgba(253, 242, 247, 0.88);
+}
+
+/* =====================================================================
+   LAVANTA (LAVENDER) MOD — Yumuşak lavanta ve okunaklı koyu mor yazı
+   ===================================================================== */
+html[data-theme="lavender"] {
+  color-scheme: light;
+  --background: #f4f0ff;
+  --foreground: #221445;
+  --card: #fcfbff;
+  --card-foreground: #221445;
+  --popover: #fcfbff;
+  --popover-foreground: #221445;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e2ff;
+  --secondary-foreground: #2e1b5b;
+  --muted: #ece7fc;
+  --muted-foreground: #5c4b82;
+  --accent: #e4dbfd;
+  --accent-foreground: #4c1d95;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(91, 33, 182, 0.14);
+  --input: rgba(91, 33, 182, 0.2);
+  --ring: rgba(124, 58, 237, 0.45);
+  --star: #d97706;
+  --shadow-poster: 0 14px 30px -12px rgba(67, 24, 145, 0.22);
+
+  --theme-page-bg: #f4f0ff;
+  --theme-surface: #fcfbff;
+  --theme-surface-soft: #ede7ff;
+  --theme-surface-hover: #e3d9ff;
+  --theme-border: rgba(91, 33, 182, 0.14);
+  --theme-border-strong: rgba(91, 33, 182, 0.25);
+  --theme-heading: #1e1240;
+  --theme-body: #3c2a6b;
+  --theme-muted: #5c4b82;
+  --theme-subtle: #6e5e96;
+  --theme-accent-text: #6d28d9;
+  --theme-accent-strong: #4c1d95;
+  --theme-accent-soft-bg: rgba(124, 58, 237, 0.11);
+  --theme-accent-soft-border: rgba(124, 58, 237, 0.3);
+  --theme-warm-text: #b45309;
+  --theme-warm-soft-bg: rgba(217, 119, 6, 0.12);
+  --theme-warm-soft-border: rgba(217, 119, 6, 0.3);
+  --theme-btn-solid: #7c3aed;
+  --theme-btn-solid-hover: #6d28d9;
+  --theme-header-bg: rgba(244, 240, 255, 0.88);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
   body {
-    background-color: #0b0e14;
-    color: var(--color-foreground);
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
   }
 
   h1,
@@ -132,4 +263,168 @@
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
+}
+
+/* =====================================================================
+   TEMA UYUMLULUK KATMANI (Aydınlık, Pembe, Lavanta)
+   Mevcut koyu yardımcı sınıfları seçili temanın yüksek kontrastlı
+   renk değişkenleriyle uyumlu hâle getirir; hero fotoğraf alanı ve
+   dolu renkli butonlarda beyaz metni korur.
+   ===================================================================== */
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.bg-\[\#0B0E14\], .bg-\[\#0b0e14\]) {
+  background-color: var(--theme-page-bg);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  header.bg-\[\#0B0E14\]\/85 {
+  background-color: var(--theme-header-bg);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(
+    .bg-\[\#121622\],
+    .bg-\[\#0B0E14\]\/60,
+    .bg-\[\#0B0E14\]\/65,
+    .bg-\[\#0B0E14\]\/70,
+    .bg-\[\#0B0E14\]\/55,
+    .bg-\[\#0B0E14\]\/80,
+    .bg-white\/\[0\.02\],
+    .bg-white\/\[0\.03\],
+    .bg-white\/\[0\.04\]
+  ):not([data-hero-surface] *) {
+  background-color: var(--theme-surface);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.08\], .bg-white\/10):not(
+    [data-hero-surface] *
+  ) {
+  background-color: var(--theme-surface-soft);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(
+    .hover\:bg-white\/\[0\.06\]:hover,
+    .hover\:bg-white\/\[0\.08\]:hover,
+    .hover\:bg-white\/\[0\.1\]:hover,
+    .hover\:bg-white\/10:hover,
+    .hover\:bg-white\/20:hover
+  ):not([data-hero-surface] *) {
+  background-color: var(--theme-surface-hover);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20):not(
+    [data-hero-surface] *
+  ) {
+  border-color: var(--theme-border);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .hover\:border-white\/20:hover:not([data-hero-surface] *) {
+  border-color: var(--theme-border-strong);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .divide-white\/5
+  > :not(:last-child),
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .divide-white\/10
+  > :not(:last-child) {
+  border-color: var(--theme-border);
+}
+
+/* Metin renkleri — Hero fotoğrafı, koyu poster overlay'leri ve dolu butonlar hariç */
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .text-white:not([data-hero-surface] *):not(.bg-violet-600):not(.bg-violet-600 *):not(
+    .bg-destructive
+  ):not(.bg-destructive *):not(.bg-primary):not(.bg-primary *):not([class*="from-violet-500"]):not(
+    [class*="from-[#0B0E14]"] *
+  ):not(.hover\:bg-violet-600:hover):not(.hover\:bg-destructive:hover) {
+  color: var(--theme-heading);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.text-slate-100, .text-slate-200, .text-slate-300):not([data-hero-surface] *):not(
+    [class*="from-[#0B0E14]"] *
+  ) {
+  color: var(--theme-body);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .text-slate-400:not([data-hero-surface] *):not([class*="from-[#0B0E14]"] *) {
+  color: var(--theme-muted);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.text-slate-500, .text-slate-600):not([data-hero-surface] *):not(
+    [class*="from-[#0B0E14]"] *
+  ) {
+  color: var(--theme-subtle);
+}
+
+/* Vurgu renkleri — seçili temanın ana rengiyle uyumlu */
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.text-violet-200, .text-violet-300, .text-violet-400):not([data-hero-surface] *):not(
+    [class*="from-[#0B0E14]"] *
+  ) {
+  color: var(--theme-accent-text);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.hover\:text-violet-200:hover, .hover\:text-violet-300:hover, .group:hover .group-hover\:text-violet-300) {
+  color: var(--theme-accent-strong);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.text-amber-200, .text-amber-300, .text-amber-400):not([data-hero-surface] *):not(
+    [class*="from-[#0B0E14]"] *
+  ) {
+  color: var(--theme-warm-text);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.bg-violet-500\/15, .bg-violet-500\/20, .bg-violet-600\/20, .bg-violet-600\/30, .bg-violet-500\/\[0\.1\]) {
+  background-color: var(--theme-accent-soft-bg);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.border-violet-400\/30, .border-violet-400\/35, .border-violet-400\/40, .border-violet-400\/45, .border-violet-400\/50, .border-violet-400\/70, .border-violet-500\/20, .border-violet-500\/35, .border-violet-500\/40) {
+  border-color: var(--theme-accent-soft-border);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.bg-amber-500\/15, .bg-amber-500\/20) {
+  background-color: var(--theme-warm-soft-bg);
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.border-amber-400\/35, .border-amber-400\/45) {
+  border-color: var(--theme-warm-soft-border);
+}
+
+/* Ana aksiyon butonları (Pembe modda pembe, Lavanta modda lavanta, Aydınlık modda mor) */
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"]) .bg-violet-600 {
+  background-color: var(--theme-btn-solid);
+  color: #ffffff;
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"]) .hover\:bg-violet-500:hover,
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"]) .hover\:bg-violet-600:hover {
+  background-color: var(--theme-btn-solid-hover);
+  color: #ffffff;
+}
+
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  .fill-amber-400:not([class*="from-[#0B0E14]"] *) {
+  fill: var(--star);
+}
+
+/* Kartlara hafif, zarif derinlik */
+html:is([data-theme="light"], [data-theme="pink"], [data-theme="lavender"])
+  :is(.rounded-2xl.border.bg-white\/\[0\.03\], .rounded-3xl.border.bg-white\/\[0\.03\]):not(
+    [data-hero-surface] *
+  ) {
+  box-shadow: 0 6px 24px -14px rgba(15, 23, 42, 0.14);
 }

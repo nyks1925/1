@@ -15,6 +15,7 @@ import { RouteError, RouteNotFound } from "@/components/route-states";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/hooks/use-auth";
+import { THEME_STORAGE_KEY, ThemeProvider } from "@/hooks/use-theme";
 
 function ErrorComponent(props: ErrorComponentProps) {
   const { error } = props;
@@ -68,13 +69,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="pink"||t==="lavender"||t==="dark"){document.documentElement.dataset.theme=t;if(t==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}else{document.documentElement.dataset.theme="dark";document.documentElement.classList.add("dark");}}catch(e){document.documentElement.dataset.theme="dark";}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr" className="dark scroll-smooth">
+    <html lang="tr" data-theme="dark" className="dark scroll-smooth" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-[#0B0E14] text-foreground antialiased selection:bg-primary/30 selection:text-foreground">
+      <body className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/30 selection:text-foreground">
         {children}
         <Scripts />
       </body>
@@ -87,26 +91,28 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-[#0B0E14]">
-          <SiteHeader />
-          <main className="flex-1">
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </main>
-          <footer className="border-t border-white/10 bg-[#0B0E14] py-8 text-center text-xs text-muted-foreground">
-            <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
-              <span className="font-display font-semibold text-foreground/80">Dizilog</span>
-              <span>
-                Dizi bilgileri ve afişler TMDB tarafından sağlanır. Bu ürün TMDB API&apos;sini
-                kullanır ancak TMDB tarafından onaylanmamıştır.
-              </span>
-            </div>
-          </footer>
-        </div>
-        <Toaster />
-        <InstallHint />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <SiteHeader />
+            <main className="flex-1">
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </main>
+            <footer className="border-t border-border bg-background py-8 text-center text-xs text-muted-foreground">
+              <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
+                <span className="font-display font-semibold text-foreground/80">Dizilog</span>
+                <span>
+                  Dizi bilgileri ve afişler TMDB tarafından sağlanır. Bu ürün TMDB API&apos;sini
+                  kullanır ancak TMDB tarafından onaylanmamıştır.
+                </span>
+              </div>
+            </footer>
+          </div>
+          <Toaster />
+          <InstallHint />
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

@@ -17,7 +17,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Poster } from "@/components/poster";
@@ -179,9 +179,11 @@ function InlineFavoritePicker({
 function InlineWatchlistSearch({
   existingIds,
   onAdd,
+  inputRef,
 }: {
   existingIds: number[];
   onAdd: (show: ShowSummary) => void;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
@@ -192,40 +194,31 @@ function InlineWatchlistSearch({
     .slice(0, 5);
 
   return (
-    <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="font-display text-sm font-bold text-white">İzleme Listesine Dizi Ekle</h3>
-          <p className="text-xs text-slate-400">
-            Listene dizi ekle, ardından tek tıkla bölüm takibine al.
-          </p>
-        </div>
-        <div className="w-full sm:max-w-xs">
-          <Input
-            type="search"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setQuery(e.target.value.trim());
-            }}
-            placeholder="Dizi ara ve ekle…"
-            className="h-9 border-white/10 bg-[#0B0E14]/60 text-sm"
-          />
-        </div>
-      </div>
+    <div className="mt-4">
+      <Input
+        ref={inputRef}
+        type="search"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setQuery(e.target.value.trim());
+        }}
+        placeholder="İzlemeyi planladıklarına dizi ara…"
+        className="max-w-md border-white/10 bg-white/[0.04]"
+      />
 
       {query.length >= 2 && (
-        <div className="mt-3 rounded-xl border border-white/10 bg-[#121622] shadow-lg">
+        <div className="z-20 mt-2 max-w-md rounded-xl border border-white/10 bg-[#121622] shadow-xl">
           {search.isLoading ? (
-            <p className="p-3 text-xs text-muted-foreground">Aranıyor…</p>
+            <p className="p-3 text-sm text-muted-foreground">Aranıyor…</p>
           ) : search.data?.error ? (
             <div className="p-2">
               <TmdbNotice error={search.data.error} message={search.data.errorMessage} compact />
             </div>
           ) : results.length === 0 ? (
-            <p className="p-3 text-xs text-muted-foreground">Sonuç bulunamadı.</p>
+            <p className="p-3 text-sm text-muted-foreground">Sonuç bulunamadı.</p>
           ) : (
-            <ul className="max-h-56 divide-y divide-white/5 overflow-y-auto">
+            <ul className="max-h-56 overflow-y-auto">
               {results.map((r) => (
                 <li key={r.id}>
                   <button
@@ -243,15 +236,9 @@ function InlineWatchlistSearch({
                       size="w185"
                       className="w-8 shrink-0"
                     />
-                    <span className="min-w-0 flex-1 truncate font-medium text-white">{r.name}</span>
-                    {r.year && (
-                      <span className="shrink-0 font-mono text-xs text-slate-400 tabular-nums">
-                        {r.year}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 rounded-md bg-violet-600/20 px-2 py-1 text-xs font-medium text-violet-300">
-                      <Plus className="size-3.5" aria-hidden /> Listeye Ekle
-                    </span>
+                    <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                    {r.year && <span className="shrink-0 text-muted-foreground">{r.year}</span>}
+                    <Plus className="size-4 shrink-0 text-primary" aria-hidden />
                   </button>
                 </li>
               ))}
@@ -601,6 +588,7 @@ function ProfilePage() {
   const [newListDesc, setNewListDesc] = useState("");
   const [watchlistEpisodes, setWatchlistEpisodes] = useState<Record<string, boolean>>({});
   const [watchingQuery, setWatchingQuery] = useState("");
+  const plannedSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!profile) return;
@@ -810,7 +798,7 @@ function ProfilePage() {
     );
   }
 
-  const activeTab: ProfileTab = searchTab ?? "watching";
+  const activeTab: ProfileTab = !searchTab || searchTab === "watchlist" ? "watching" : searchTab;
   const isEditorProfile = isEditorUsername(profile.username);
   const activeThematicList = isEditorProfile ? getThematicList(searchList) : null;
   const watched = profile.entries.filter((e) => e.status === "watched");
@@ -1670,16 +1658,6 @@ function ProfilePage() {
             <Link
               to="/u/$username"
               params={{ username: profile.username }}
-              search={{ tab: "watchlist" }}
-              resetScroll={false}
-              className={tabClass(activeTab === "watchlist")}
-            >
-              <Clock className="size-4 text-amber-400" aria-hidden />
-              İzlemeyi Planladıklarım ({watchlist.length})
-            </Link>
-            <Link
-              to="/u/$username"
-              params={{ username: profile.username }}
               search={{ tab: "dropped" }}
               resetScroll={false}
               className={tabClass(activeTab === "dropped")}
@@ -1774,11 +1752,7 @@ function ProfilePage() {
                   </div>
                 )}
 
-                {upNextList.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-sm text-slate-400">
-                    Şu an takip ettiğin aktif bir dizi yok.
-                  </p>
-                ) : (
+                {upNextList.length > 0 && (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {upNextList.map((show) => {
                       const epNums = Array.from(
@@ -1857,6 +1831,112 @@ function ProfilePage() {
                     })}
                   </div>
                 )}
+
+                {/* İZLEMEYİ PLANLADIKLARIM — Favori Diziler ile aynı slot ve ekleme düzeni */}
+                <section aria-labelledby="planned-shows-heading" className="pt-2">
+                  <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-2.5">
+                    <h3
+                      id="planned-shows-heading"
+                      className="font-display text-xl font-bold text-white"
+                    >
+                      İzlemeyi Planladıklarım
+                    </h3>
+                    <span className="font-mono text-xs text-slate-400 tabular-nums">
+                      {watchlist.length} dizi
+                    </span>
+                  </div>
+
+                  {watchlist.length === 0 && !canEditShowcase ? (
+                    <p className="rounded-2xl border border-dashed border-white/10 py-10 text-center text-sm text-slate-400">
+                      Henüz planlanan dizi yok.
+                    </p>
+                  ) : (
+                    <div>
+                      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                        {watchlist.map((entry, i) => {
+                          const alreadyTracked = upNextList.some((u) => u.tmdbId === entry.tmdbId);
+                          return (
+                            <li key={entry.id} className="relative">
+                              <div className="group relative block">
+                                <Link
+                                  to="/show/$id"
+                                  params={{ id: String(entry.tmdbId) }}
+                                  className="block"
+                                >
+                                  <Poster
+                                    path={entry.posterPath}
+                                    name={entry.showName}
+                                    priority={i < 5}
+                                    className="transition-transform duration-200 group-hover:-translate-y-1 group-hover:ring-violet-400"
+                                  />
+                                  <p className="mt-2 truncate text-xs font-semibold text-slate-200 group-hover:text-violet-300">
+                                    {entry.showName}
+                                  </p>
+                                </Link>
+                                {canEditShowcase && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      aria-label={`${entry.showName} dizisini izlemeyi planladıklarımdan çıkar`}
+                                      className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm hover:opacity-90"
+                                      onClick={() => void handleRemoveFromWatchlist(entry.tmdbId)}
+                                    >
+                                      <X className="size-3.5" aria-hidden />
+                                    </button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={alreadyTracked}
+                                      onClick={() => handleTrackFromWatchlist(entry)}
+                                      className={cn(
+                                        "mt-1.5 h-7 w-full text-[11px] font-semibold",
+                                        alreadyTracked
+                                          ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"
+                                          : "bg-violet-600/20 text-violet-200 hover:bg-violet-600 hover:text-white",
+                                      )}
+                                    >
+                                      {alreadyTracked ? (
+                                        <>
+                                          <Check className="size-3" aria-hidden /> Takipte
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Play className="size-3" aria-hidden /> Takibe Al
+                                        </>
+                                      )}
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+
+                        {canEditShowcase &&
+                          Array.from({ length: Math.max(1, 5 - watchlist.length) }, (_, idx) => (
+                            <li key={`planned-empty-${idx}`}>
+                              <button
+                                type="button"
+                                onClick={() => plannedSearchRef.current?.focus()}
+                                className="flex aspect-[2/3] w-full flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-2 text-center text-slate-400 transition-colors hover:border-violet-400/50 hover:text-violet-300"
+                              >
+                                <Plus className="mb-1 size-5 opacity-70" aria-hidden />
+                                <span className="text-[11px]">Dizi ekle</span>
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+
+                      {canEditShowcase && (
+                        <InlineWatchlistSearch
+                          inputRef={plannedSearchRef}
+                          existingIds={watchlist.map((w) => w.tmdbId)}
+                          onAdd={(show) => void handleAddWatchlistShow(show)}
+                        />
+                      )}
+                    </div>
+                  )}
+                </section>
               </div>
             )}
 
@@ -1978,131 +2058,6 @@ function ProfilePage() {
                       ))}
                     </ul>
                   </div>
-                )}
-              </div>
-            )}
-
-            {activeTab === "watchlist" && (
-              <div>
-                {canEditShowcase && (
-                  <InlineWatchlistSearch
-                    existingIds={watchlist.map((w) => w.tmdbId)}
-                    onAdd={(show) => void handleAddWatchlistShow(show)}
-                  />
-                )}
-
-                {watchlist.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-sm text-slate-400">
-                    İzleme listesi boş. Yukarıdan dizi arayıp listene ekleyebilirsin.
-                  </p>
-                ) : (
-                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {watchlist.map((entry, i) => {
-                      const alreadyTracked = upNextList.some((u) => u.tmdbId === entry.tmdbId);
-                      return (
-                        <li
-                          key={entry.id}
-                          className="group relative flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md transition-colors hover:border-violet-400/35"
-                        >
-                          {canEditShowcase && (
-                            <button
-                              type="button"
-                              aria-label={`${entry.showName} dizisini izleme listesinden çıkar`}
-                              onClick={() => void handleRemoveFromWatchlist(entry.tmdbId)}
-                              className="absolute right-3 top-3 z-10 flex size-6 items-center justify-center rounded-full bg-[#0B0E14]/80 text-slate-300 opacity-0 transition-opacity hover:bg-destructive hover:text-white group-hover:opacity-100"
-                            >
-                              <X className="size-3.5" aria-hidden />
-                            </button>
-                          )}
-
-                          <div>
-                            <Link
-                              to="/show/$id"
-                              params={{ id: String(entry.tmdbId) }}
-                              className="flex items-center gap-3.5"
-                            >
-                              <div className="w-14 shrink-0">
-                                <Poster
-                                  path={entry.posterPath}
-                                  name={entry.showName}
-                                  size="w185"
-                                  priority={i < 6}
-                                  className="transition-transform group-hover:-translate-y-0.5 group-hover:ring-violet-400"
-                                />
-                              </div>
-                              <div className="min-w-0 flex-1 pr-6">
-                                <p className="truncate font-display text-base font-bold text-white group-hover:text-violet-300">
-                                  {entry.showName}
-                                </p>
-                                {entry.year && (
-                                  <p className="mt-0.5 font-mono text-xs text-slate-400 tabular-nums">
-                                    {entry.year}
-                                  </p>
-                                )}
-                              </div>
-                            </Link>
-
-                            {/* Sezon & Bölüm Takip Kutucukları */}
-                            <WatchlistEpisodeBoxes
-                              tmdbId={entry.tmdbId}
-                              showName={entry.showName}
-                              completedEpisodes={watchlistEpisodes}
-                              onToggleEpisode={(season, ep, totalInSeason) => {
-                                const key = `${entry.tmdbId}-s${season}-e${ep}`;
-                                setWatchlistEpisodes((prev) => {
-                                  const nextVal = !prev[key];
-                                  const next = { ...prev, [key]: nextVal };
-                                  if (typeof window !== "undefined") {
-                                    localStorage.setItem(
-                                      `dizilog-watchlist-eps-${profile.username.toLowerCase()}`,
-                                      JSON.stringify(next),
-                                    );
-                                  }
-                                  const finishedCount = Array.from(
-                                    { length: totalInSeason },
-                                    (_, idx) => idx + 1,
-                                  ).filter((n) => next[`${entry.tmdbId}-s${season}-e${n}`]).length;
-                                  if (nextVal && finishedCount === totalInSeason) {
-                                    toast.success(
-                                      `${entry.showName} — ${season}. Sezon tamamen bitti!`,
-                                    );
-                                  } else if (nextVal) {
-                                    toast.success(
-                                      `${entry.showName} ${formatEpisodeCode(season, ep)} tamamlandı`,
-                                    );
-                                  }
-                                  return next;
-                                });
-                              }}
-                            />
-                          </div>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={alreadyTracked}
-                            onClick={() => handleTrackFromWatchlist(entry)}
-                            className={cn(
-                              "mt-3 h-8 w-full text-xs font-semibold",
-                              alreadyTracked
-                                ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"
-                                : "bg-violet-600/20 text-violet-200 hover:bg-violet-600 hover:text-white",
-                            )}
-                          >
-                            {alreadyTracked ? (
-                              <>
-                                <Check className="size-3.5" aria-hidden /> Bölüm Takibinde
-                              </>
-                            ) : (
-                              <>
-                                <Play className="size-3.5" aria-hidden /> Bölüm Takibine Al
-                              </>
-                            )}
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
                 )}
               </div>
             )}
